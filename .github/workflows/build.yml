@@ -1,4 +1,4 @@
-name: Build Android
+name: Build Geode Mod
 
 on:
   push:
@@ -6,13 +6,42 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-android:
-    runs-on: ubuntu-latest
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - name: Windows
+            os: windows-latest
+            target: Win64
+          - name: macOS
+            os: macos-latest
+            target: MacOS
+          - name: iOS
+            os: macos-latest
+            target: iOS
+          - name: Android64
+            os: ubuntu-latest
+            target: Android64
+          - name: Android32
+            os: ubuntu-latest
+            target: Android32
+
+    name: Build (${{ matrix.config.name }})
+    runs-on: ${{ matrix.config.os }}
+    timeout-minutes: 20
+
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build Android
+      - name: Shallow clone bindings
+        shell: bash
+        run: git clone --depth 1 https://github.com/geode-sdk/bindings.git "$RUNNER_TEMP/bindings"
+
+      - name: Build ${{ matrix.config.name }}
         uses: geode-sdk/build-geode-mod@main
+        env:
+          GEODE_BINDINGS_REPO_PATH: ${{ runner.temp }}/bindings
         with:
-          target: Android64
+          target: ${{ matrix.config.target }}
           sdk: nightly
